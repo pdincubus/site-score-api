@@ -4,6 +4,7 @@ import swaggerUi from 'swagger-ui-express';
 import { openApiSpec } from './config/openapi.js';
 import cors from 'cors';
 
+import { AppError } from './errors/app-error.js';
 import { env } from './config/env.js';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error-middleware.js';
 import { createRateLimit } from './middleware/rate-limit.js';
@@ -20,26 +21,23 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', env.isProduction ? 1 : false);
 
-const allowedOrigins = [
-    'http://localhost:5173',
-    'https://site-score.crayonsandco.de'
-];
-
 const authRateLimit = createRateLimit({
     windowMs: 15 * 60 * 1000,
     max: env.nodeEnv === 'test' ? 1000 : 20,
     message: 'Too many authentication attempts, please try again later'
 });
 
+app.use(requestLogger);
 app.use(
     cors({
         origin(origin, callback) {
-            if (!origin || allowedOrigins.includes(origin)) {
+            const localUi = env.nodeEnv === 'development' && origin === 'http://localhost:5173';
+            if (origin === undefined || origin === 'https://site-score.crayonsandco.de' || localUi) {
                 callback(null, true);
                 return;
             }
 
-            callback(new Error('Not allowed by CORS'));
+            callback(new AppError('Origin not allowed', 403));
         },
         credentials: true
     })
@@ -48,7 +46,6 @@ app.use(
 app.use(securityHeaders);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
-app.use(requestLogger);
 
 app.get('/', (_req, res) => {
     res.status(200).json({

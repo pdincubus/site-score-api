@@ -41,6 +41,8 @@ type LoginInput = {
 };
 
 const PASSWORD_SALT_ROUNDS = 12;
+// Precomputed at the registration cost. A match can never authenticate a missing user.
+const DUMMY_HASH = '$2b$12$sirW6Gdvugb8nI0mmnD4Ze4D5YJHRn8pLShGk9u.1Qz7OjjTSAwv6';
 
 function addDays(date: Date, days: number): Date {
     const nextDate = new Date(date);
@@ -98,13 +100,9 @@ async function loginUser(input: LoginInput): Promise<{ user: User; sessionToken:
 
     const userRow = userResult.rows[0];
 
-    if (!userRow) {
-        throw new AppError('Invalid email or password', 401);
-    }
+    const passwordMatches = await bcrypt.compare(trimmedPassword, userRow?.password_hash ?? DUMMY_HASH);
 
-    const passwordMatches = await bcrypt.compare(trimmedPassword, userRow.password_hash);
-
-    if (!passwordMatches) {
+    if (!userRow || !passwordMatches) {
         throw new AppError('Invalid email or password', 401);
     }
 

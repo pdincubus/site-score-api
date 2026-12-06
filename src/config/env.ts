@@ -13,7 +13,7 @@ const seedDatabaseUrl = process.env.SEED_DATABASE_URL?.trim() || '';
 const allowDestructiveSeed = process.env.ALLOW_DESTRUCTIVE_SEED === 'true';
 const pageSpeedApiKey = process.env.PAGESPEED_API_KEY?.trim() || '';
 const pageSpeedTimeoutMs = Number(process.env.PAGESPEED_TIMEOUT_MS);
-const nodeEnv = process.env.NODE_ENV || 'development';
+const nodeEnv = process.env.NODE_ENV || 'production';
 
 if (!databaseUrl) {
     throw new Error('DATABASE_URL is not set');
