@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { env } from '../config/env.js';
+import { AppError } from '../errors/app-error.js';
 import {
     createReportGroup,
     getProjectReportGroupTrends,
@@ -20,18 +20,25 @@ import { createRateLimit } from '../middleware/rate-limit.js';
 import { requireAuth } from '../middleware/require-auth.js';
 
 const reportRoutes = Router();
+const projectIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const userImportRateLimit = createRateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 60,
+    message: 'Too many PageSpeed imports, please try again later',
+    getKey: (req) => req.currentUser!.id
+});
 const reportInsightImportRateLimit = createRateLimit({
     windowMs: 5 * 60 * 1000,
-    max: env.nodeEnv === 'test' ? 1000 : 20,
+    max: 20,
     message: 'Too many PageSpeed imports, please try again later',
-    getKey: (req) => `${req.currentUser?.id || 'anonymous'}:${req.params.projectId || 'unknown'}`
+    getKey: (req) => `${req.currentUser!.id}:${req.params.projectId}`
 });
 
 /**
  * @openapi
  * /projects/{id}/report-groups:
  *   get:
- *     summary: Get report groups for an owned project
+ *     summary: Get report groups for a workspace project
  *     tags:
  *       - Reports
  *     security:
@@ -68,7 +75,7 @@ reportRoutes.get(
  * @openapi
  * /projects/{id}/report-groups:
  *   post:
- *     summary: Create a report group for an owned project
+ *     summary: Create a report group for a workspace project
  *     tags:
  *       - Reports
  *     security:
@@ -111,7 +118,7 @@ reportRoutes.post(
  * @openapi
  * /projects/{id}/report-group-trends:
  *   get:
- *     summary: Get full report group trend history for an owned project
+ *     summary: Get full report group trend history for a workspace project
  *     tags:
  *       - Reports
  *     security:
@@ -155,7 +162,7 @@ reportRoutes.get(
  * @openapi
  * /projects/{id}/reports:
  *   get:
- *     summary: Get reports for an owned project
+ *     summary: Get reports for a workspace project
  *     tags:
  *       - Reports
  *     security:
@@ -370,6 +377,17 @@ reportRoutes.post('/projects/:id/reports', asyncHandler(requireAuth), asyncHandl
 reportRoutes.post(
     '/projects/:projectId/report-insight-imports',
     asyncHandler(requireAuth),
+    (req, _res, next) => {
+        const { projectId } = req.params;
+        if (typeof projectId !== 'string' || !projectIdPattern.test(projectId)) {
+            next(new AppError('Invalid project ID', 400));
+            return;
+        }
+
+        req.params.projectId = projectId.toLowerCase();
+        next();
+    },
+    userImportRateLimit,
     reportInsightImportRateLimit,
     asyncHandler(importReportInsightsPreview)
 );
@@ -378,7 +396,7 @@ reportRoutes.post(
  * @openapi
  * /reports/{id}:
  *   get:
- *     summary: Get an owned report by id
+ *     summary: Get a workspace report by id
  *     tags:
  *       - Reports
  *     security:

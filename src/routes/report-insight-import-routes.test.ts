@@ -430,3 +430,36 @@ describe('Report insight import routes', () => {
         }
     });
 });
+
+it('shares import quotas across UUID casing and rejects other spellings before counting', async () => {
+    await clearTables();
+    const fetchMock = vi.fn(async () => Response.json(createPageSpeedResponse()));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+        const cookie = await registerAndLoginAs({ name: 'Editor', email: 'quota@example.org' });
+        const project = await createProject({ cookie, name: 'Test', url: 'https://example.org/' });
+        const id = project.body.id;
+        const preview = (key: string, index: number) => request(app)
+            .post(`/projects/${key}/report-insight-imports`).set('Cookie', cookie)
+            .send({ source: 'PAGESPEED', strategy: 'mobile', url: `https://example.org/${index}` });
+        for (const key of [id.replaceAll('-', ''), `{${id}}`, 'bad-id', id + '%0A']) {
+            await preview(key, 100).expect(400);
+        }
+        for (let index = 0; index < 20; index += 1) {
+            await preview(index % 2 ? id.toUpperCase() : id, index).expect(200);
+        }
+        await preview(id, 20).expect(429);
+        expect(fetchMock).toHaveBeenCalledTimes(20);
+
+        // Only canonical IDs count. Other projects share the same user allowance.
+        for (let i = 0; i < 39; i += 1) {
+            const missing = 'aaaaaaaa-bbbb-cccc-dddd-' + String(i).padStart(12, '0');
+            await preview(missing, i).expect(404);
+        }
+        await preview('aaaaaaaa-bbbb-cccc-dddd-999999999999', 60).expect(429);
+        expect(fetchMock).toHaveBeenCalledTimes(20);
+    } finally {
+        vi.unstubAllGlobals();
+        clearPageSpeedImportCache();
+    }
+});
