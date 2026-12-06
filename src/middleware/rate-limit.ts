@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+import ipaddr from 'ipaddr.js';
 import type { Request, RequestHandler } from 'express';
 
 type RateLimitEntry = {
@@ -14,12 +16,21 @@ type RateLimitOptions = {
     now?: () => number;
 };
 
+function networkKey(req: Request) {
+    const address = req.ip || req.socket.remoteAddress || '';
+    if (!isIP(address)) return 'unknown';
+
+    // Treat mapped IPv4 as IPv4. Group temporary IPv6 addresses by their /64.
+    const ip = ipaddr.process(address);
+    return ip.kind() === 'ipv6' ? 'v6:' + ip.toByteArray().slice(0, 8).join('.') : ip.toString();
+}
+
 function createRateLimit(options: RateLimitOptions): RequestHandler {
     const hits = new Map<string, RateLimitEntry>();
     const maxKeys = options.maxKeys ?? 10_000;
     const message = options.message || 'Too many requests';
     const now = options.now || Date.now;
-    const getKey = options.getKey || ((req) => req.ip || req.socket.remoteAddress || 'unknown');
+    const getKey = options.getKey || networkKey;
 
     return function rateLimit(req, res, next) {
         const currentTime = now();

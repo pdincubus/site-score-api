@@ -1,4 +1,6 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
+import { env } from '../config/env.js';
+import { createRateLimit } from '../middleware/rate-limit.js';
 import {
     getCurrentUser,
     login,
@@ -8,6 +10,23 @@ import {
 import { asyncHandler } from '../middleware/async-handler.js';
 
 const authRoutes = Router();
+
+function authenticationLimit(): RequestHandler {
+    const limit = createRateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: env.nodeEnv === 'test' ? 1000 : 20,
+        message: 'Too many authentication attempts, please try again later'
+    });
+
+    return (req, res, next) => {
+        // Only JSON can carry credentials through the application's body parser.
+        if (req.is('application/json')) {
+            limit(req, res, next);
+        } else {
+            next();
+        }
+    };
+}
 
 /**
  * @openapi
@@ -44,7 +63,7 @@ const authRoutes = Router();
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-authRoutes.post('/register', asyncHandler(register));
+authRoutes.post('/register', authenticationLimit(), asyncHandler(register));
 
 /**
  * @openapi
@@ -79,7 +98,7 @@ authRoutes.post('/register', asyncHandler(register));
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-authRoutes.post('/login', asyncHandler(login));
+authRoutes.post('/login', authenticationLimit(), asyncHandler(login));
 
 /**
  * @openapi
