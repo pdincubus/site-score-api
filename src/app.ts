@@ -7,7 +7,6 @@ import cors from 'cors';
 import { AppError } from './errors/app-error.js';
 import { env } from './config/env.js';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error-middleware.js';
-import { createRateLimit } from './middleware/rate-limit.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { securityHeaders } from './middleware/security-headers.js';
 import { clientRoutes } from './routes/client-routes.js';
@@ -20,12 +19,6 @@ const app = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', env.isProduction ? 1 : false);
-
-const authRateLimit = createRateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: env.nodeEnv === 'test' ? 1000 : 20,
-    message: 'Too many authentication attempts, please try again later'
-});
 
 app.use(requestLogger);
 app.use(
@@ -65,8 +58,6 @@ app.get('/', (_req, res) => {
 app.use('/dashboard', dashboardRoutes);
 app.use('/clients', clientRoutes);
 app.use('/projects', projectRoutes);
-app.use('/auth/login', authRateLimit);
-app.use('/auth/register', authRateLimit);
 app.use('/auth', authRoutes);
 app.use(reportRoutes);
 

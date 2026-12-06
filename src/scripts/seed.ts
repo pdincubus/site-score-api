@@ -1,8 +1,6 @@
-import bcrypt from 'bcrypt';
+import { hashSeedPassword } from './shared/seed-password.js';
 import crypto from 'node:crypto';
 import { getSeedPool } from '../db/seed-database.js';
-
-const PASSWORD_SALT_ROUNDS = 12;
 
 async function seed() {
     const pool = getSeedPool();
@@ -16,6 +14,7 @@ async function seed() {
             throw new Error('SEED_USER_EMAIL and SEED_USER_PASSWORD must be set');
         }
 
+        const passwordHash = await hashSeedPassword(password);
         const existingUserResult = await pool.query<{ id: string }>(
             `
                 SELECT id
@@ -31,7 +30,6 @@ async function seed() {
             return;
         }
 
-        const passwordHash = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
         const id = crypto.randomUUID();
 
         await pool.query(

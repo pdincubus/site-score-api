@@ -3,7 +3,7 @@ import { buildSeedData } from './seed-dataset.js';
 
 describe('buildSeedData', () => {
     it('builds visual report seed data for the current UI contract', async () => {
-        const seedData = await buildSeedData();
+        const seedData = await buildSeedData('test-fixture-only');
         const homepageMobileGroup = seedData.reportGroups.find((group) => group.name === 'Homepage mobile');
         const latestHomepageMobileReport = seedData.reports.find(
             (report) => report.title === 'Homepage mobile - July snapshot'
@@ -72,4 +72,14 @@ describe('buildSeedData', () => {
             }
         ]);
     });
+});
+
+it('requires a private development password and uses that value for the seed', async () => {
+    const bcrypt = await import('bcrypt');
+    await expect(buildSeedData('')).rejects.toThrow('SEED_USER_PASSWORD');
+    await expect(buildSeedData('change-this')).rejects.toThrow('SEED_USER_PASSWORD');
+    const password = crypto.randomUUID();
+    const data = await buildSeedData(password);
+    expect(await bcrypt.default.compare(password, data.users[0].passwordHash)).toBe(true);
+    expect(await bcrypt.default.compare('secret123', data.users[0].passwordHash)).toBe(false);
 });

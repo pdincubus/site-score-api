@@ -1,4 +1,4 @@
-import bcrypt from 'bcrypt';
+import { hashSeedPassword } from './seed-password.js';
 import crypto from 'node:crypto';
 import type { ReportInsights } from '../../types/report-insights.js';
 
@@ -46,8 +46,6 @@ type SeedData = {
     reportGroups: SeedReportGroup[];
     reports: SeedReport[];
 };
-
-const PASSWORD_SALT_ROUNDS = 12;
 
 type SeedProjectDefinition = {
     name: string;
@@ -344,8 +342,8 @@ function buildInsights(
     };
 }
 
-async function buildSeedData(): Promise<SeedData> {
-    const passwordHash = await bcrypt.hash('secret123', PASSWORD_SALT_ROUNDS);
+async function buildSeedData(password: string): Promise<SeedData> {
+    const passwordHash = await hashSeedPassword(password);
 
     const philUser: SeedUser = {
         id: crypto.randomUUID(),
