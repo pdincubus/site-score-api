@@ -53,6 +53,7 @@ It was built as a practical learning and portfolio project to strengthen back en
 - Registration is closed by default. Use the existing single-user seed with a trusted private database. For local registration only, explicitly set both `NODE_ENV=development` and `ALLOW_LOCAL_REGISTRATION=true` on an isolated loopback service with no proxy. Test mode permits registration for fixtures. Never serve a test instance.
 - The API defaults to production settings. Use `pnpm dev` for the development UI on `http://localhost:5173`. Production uses the same-site UI proxy under `/api`, Secure HttpOnly cookies with SameSite=Lax and the exact production UI origin. Configure one trusted proxy hop in front of production and prevent direct access to the worker.
 - PageSpeed preview requests accept hyphenated project UUIDs in either case. A five-minute window allows 20 attempts per user and project, with a separate 60-attempt total per user across projects including failed attempts. Limits are per process. Each limiter keeps at most 10,000 active keys and rejects new keys at capacity.
+- JSON sign-in and registration POST requests have separate limits of 20 per 15 minutes per IPv4 address or IPv6 /64 per worker. Only trust forwarded addresses from the configured proxy.
 - Review existing accounts and sessions before use. A registration gate does not revoke earlier access. Never invite customers into this workspace.
 
 ## Tech stack
@@ -136,7 +137,7 @@ DATABASE_MIGRATION_URL=postgresql://localhost:5432/site_score_api
 SEED_DATABASE_URL=
 SEED_USER_NAME=Phil
 SEED_USER_EMAIL=phil@example.com
-SEED_USER_PASSWORD=secret123
+SEED_USER_PASSWORD=
 ALLOW_DESTRUCTIVE_SEED=false
 PAGESPEED_API_KEY=
 PAGESPEED_TIMEOUT_MS=15000
@@ -177,6 +178,8 @@ npm run migrate:test
 
 ### 4. Optionally seed local dev data
 
+**The bulk seed erases existing workspace records and sessions. Only run it on a disposable local database.** Set a unique private `SEED_USER_PASSWORD` in the ignored local environment first (12 characters minimum, 72 UTF-8 bytes maximum). Both user seed commands validate the password and omit it from output. The bulk development account uses `phil@example.com`. Changing an environment variable does not rotate old passwords. Never use the bulk seed to rotate credentials.
+
 ```bash
 npm run seed:dev-data
 ```
@@ -191,7 +194,7 @@ Bulk seed data is for local and test use only. Do not run `npm run seed:dev-data
 npm run dev
 ```
 
-The API should then be available at:
+The development listener binds to IPv4 loopback only. The API should then be available at:
 
 ```txt
 http://localhost:3000

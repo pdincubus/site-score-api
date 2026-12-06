@@ -50,7 +50,9 @@ async function runSeed(pool: Pool, label: string) {
         allowDestructiveSeed: env.allowDestructiveSeed
     });
 
-    const seedData = await buildSeedData();
+    const seedData = await buildSeedData(
+        label === 'test' && env.nodeEnv === 'test' ? 'test-fixture-only' : env.seedUserPassword
+    );
 
     await pool.query('BEGIN');
 
@@ -147,7 +149,7 @@ async function runSeed(pool: Pool, label: string) {
         console.log(`Users (${seedData.users.length}):`);
 
         for (const user of seedData.users) {
-            console.log(`- ${user.email} / secret123`);
+            console.log(`- ${user.email}`);
         }
 
         console.log('');
