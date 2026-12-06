@@ -43,3 +43,16 @@ it('shares a pending preview and allows a retry after failure', async () => {
     await importReportInsights(input);
     expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+it('normalises local suffixes before submitting to Google', () => {
+    for (const url of ['https://localhost./', 'https://box.local./']) {
+        expect(reportInsightImportSchema.safeParse({ ...input, url }).success).toBe(false);
+    }
+});
+
+it('discards misleading negative display values', () => {
+    const result = normalisePageSpeedResponse({
+        lighthouseResult: { audits: { 'total-byte-weight': { numericValue: -1, displayValue: '-1 bytes' } } }
+    }, { strategy: 'mobile', testedUrl: input.url, fetchedAt: new Date() });
+    expect(result.metrics.pageWeight).toMatchObject({ value: null, displayValue: null });
+});

@@ -189,7 +189,7 @@ function normaliseMetric(
     return {
         value: getNonNegativeNumber(audit.numericValue),
         unit: definition.unit,
-        displayValue: getString(audit.displayValue),
+        displayValue: (getFiniteNumber(audit.numericValue) ?? 0) < 0 ? null : getString(audit.displayValue),
         category: definition.category
     };
 }
