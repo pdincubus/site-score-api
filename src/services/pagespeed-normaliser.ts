@@ -187,7 +187,7 @@ function normaliseMetric(
     }
 
     return {
-        value: getFiniteNumber(audit.numericValue),
+        value: getNonNegativeNumber(audit.numericValue),
         unit: definition.unit,
         displayValue: getString(audit.displayValue),
         category: definition.category
@@ -470,7 +470,9 @@ function normalisePageSpeedResponse(
 ): ReportInsights {
     const lighthouseResult = getRecord(responseBody, 'lighthouseResult');
 
-    if (!lighthouseResult) {
+    if (!lighthouseResult || lighthouseResult.runtimeError ||
+        (!Object.keys(getRecord(lighthouseResult, 'categories') ?? {}).length &&
+            !Object.keys(getRecord(lighthouseResult, 'audits') ?? {}).length)) {
         throw new AppError('PageSpeed returned an unusable response', 502);
     }
 

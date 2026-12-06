@@ -35,6 +35,8 @@ const authRoutes = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
+ *       403:
+ *         description: Registration is closed for this private workspace
  *       409:
  *         description: User already exists
  *         content:

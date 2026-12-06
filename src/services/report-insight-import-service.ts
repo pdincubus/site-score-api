@@ -13,6 +13,8 @@ type ImportCacheEntry = {
 };
 
 const importCache = new Map<string, ImportCacheEntry>();
+const pending = new Map<string, Promise<ReportInsights>>();
+const cacheLimit = 100;
 const cacheTtlMs = 10 * 60 * 1000;
 
 function getCacheKey(input: ImportReportInsightsInput): string {
@@ -32,17 +34,29 @@ async function importReportInsights(input: ImportReportInsightsInput): Promise<R
         return cached.insights;
     }
 
-    const insights = await fetchPageSpeedInsights({
-        url: input.url,
-        strategy: input.strategy
-    });
+    const running = pending.get(cacheKey);
+    if (running) {
+        return running;
+    }
 
-    importCache.set(cacheKey, {
-        expiresAt: now + cacheTtlMs,
-        insights
-    });
+    const request = fetchPageSpeedInsights({ url: input.url, strategy: input.strategy });
+    pending.set(cacheKey, request);
 
-    return insights;
+    try {
+        const insights = await request;
+        const completedAt = Date.now();
+
+        for (const [key, entry] of importCache) {
+            if (entry.expiresAt <= completedAt || importCache.size >= cacheLimit) {
+                importCache.delete(key);
+            }
+        }
+
+        importCache.set(cacheKey, { expiresAt: completedAt + cacheTtlMs, insights });
+        return insights;
+    } finally {
+        pending.delete(cacheKey);
+    }
 }
 
 export { clearPageSpeedImportCache, importReportInsights };

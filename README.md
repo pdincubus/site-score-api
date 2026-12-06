@@ -2,7 +2,7 @@
 
 A small full stack TypeScript API for managing website projects, audit reports, and user accounts.
 
-It was built as a practical learning and portfolio project to strengthen back end and full stack skills using a realistic structure, PostgreSQL persistence, authentication, ownership rules, runtime validation, database migrations, OpenAPI documentation, and integration tests.
+It was built as a practical learning and portfolio project to strengthen back end and full stack skills using a realistic structure, PostgreSQL persistence, authentication, shared workspace access, runtime validation, database migrations, OpenAPI documentation, and integration tests.
 
 ## Live links
 
@@ -12,7 +12,7 @@ It was built as a practical learning and portfolio project to strengthen back en
 ## Features
 
 ### Auth
-- Register a user
+- Register a user in isolated development or tests only
 - Log in with email and password
 - Log out
 - Get the current authenticated user
@@ -20,8 +20,8 @@ It was built as a practical learning and portfolio project to strengthen back en
 - Session records stored in PostgreSQL
 
 ### Projects
-- List authenticated user's projects with compact report summaries
-- Get an owned project by id
+- List workspace’s projects with compact report summaries
+- Get a workspace project by id
 - Create a project when authenticated
 - Update a project when authenticated and authorised
 - Archive and restore a project when authenticated and authorised
@@ -29,15 +29,15 @@ It was built as a practical learning and portfolio project to strengthen back en
 - Paginated list endpoint with `page`, `limit`, `search`, `sort`, `order`, and `status`
 
 ### Clients
-- List authenticated user's clients
-- Create, update, archive, restore, and delete owned clients
-- Assign projects to owned clients
+- List workspace’s clients
+- Create, update, archive, restore, and delete workspace clients
+- Assign projects to workspace clients
 
 ### Reports
-- List report groups for an owned project
-- Create report groups for an owned project
-- List reports for an owned project
-- Get an owned report by id
+- List report groups for a workspace project
+- Create report groups for a workspace project
+- List reports for a workspace project
+- Get a workspace report by id
 - Create a report for a project when authenticated and authorised
 - Update a report when authenticated and authorised
 - Archive and restore a report when authenticated and authorised
@@ -49,11 +49,9 @@ It was built as a practical learning and portfolio project to strengthen back en
 
 ### Security and access rules
 - Project and report read routes require authentication
-- Users can only read their own projects and reports
-- Project write routes require authentication
-- Only the project owner can update or delete their project
-- Only the project owner can create reports for that project
-- Only the project owner can update or delete those reports
+- Every authenticated account has full administrative access to all clients, projects and reports, including deletion. Creator IDs are attribution only.
+- Registration is closed by default. Use the existing single-user seed with a trusted private database. For local registration only, explicitly set both `NODE_ENV=development` and `ALLOW_LOCAL_REGISTRATION=true` on an isolated loopback service with no proxy. Test mode permits registration for fixtures. Never serve a test instance.
+- Review existing accounts and sessions before use. A registration gate does not revoke earlier access. Never invite customers into this workspace.
 
 ## Tech stack
 
@@ -316,7 +314,7 @@ Response:
 ### Project routes
 
 #### `GET /projects`
-Get a paginated list of the authenticated user's projects.
+Get a paginated list of the workspace’s projects.
 
 Supported query params:
 - `page`
@@ -363,7 +361,7 @@ Response example:
 ```
 
 #### `GET /projects/:id`
-Get an owned project by id.
+Get a workspace project by id.
 
 #### `POST /projects`
 Create a project. Requires authentication.
@@ -379,7 +377,7 @@ Request body:
 ```
 
 #### `PATCH /projects/:id`
-Update a project. Requires authentication and ownership.
+Update a project. Requires authentication.
 
 Request body example:
 
@@ -391,13 +389,13 @@ Request body example:
 ```
 
 #### `POST /projects/:id/archive`
-Archive a project. Requires authentication and ownership.
+Archive a project. Requires authentication.
 
 #### `POST /projects/:id/restore`
-Restore an archived project. Requires authentication and ownership.
+Restore an archived project. Requires authentication.
 
 #### `DELETE /projects/:id`
-Delete a project. Requires authentication and ownership.
+Delete a project. Requires authentication.
 
 Response:
 - `204 No Content`
@@ -407,7 +405,7 @@ Response:
 ### Client routes
 
 #### `GET /clients`
-Get a paginated list of the authenticated user's clients.
+Get a paginated list of the workspace’s clients.
 
 Supported query params:
 - `page`
@@ -427,23 +425,23 @@ Create a client. Requires authentication.
 ```
 
 #### `PATCH /clients/:id`
-Update a client. Requires authentication and ownership.
+Update a client. Requires authentication.
 
 #### `POST /clients/:id/archive`
-Archive a client. Requires authentication and ownership.
+Archive a client. Requires authentication.
 
 #### `POST /clients/:id/restore`
-Restore an archived client. Requires authentication and ownership.
+Restore an archived client. Requires authentication.
 
 #### `DELETE /clients/:id`
-Delete a client. Requires authentication and ownership. Assigned projects are unassigned, not deleted.
+Delete a client. Requires authentication. Assigned projects are unassigned, not deleted.
 
 ---
 
 ### Report routes
 
 #### `GET /projects/:id/report-groups`
-Get report groups for an owned project.
+Get report groups for a workspace project.
 
 Response example:
 
@@ -461,7 +459,7 @@ Response example:
 ```
 
 #### `POST /projects/:id/report-groups`
-Create a report group for an owned project.
+Create a report group for a workspace project.
 
 Request body example:
 
@@ -474,7 +472,7 @@ Request body example:
 ```
 
 #### `GET /projects/:id/report-group-trends`
-Get full-history score trend data for report groups in an owned project. This endpoint is independent of report list pagination, search, and sort order.
+Get full-history score trend data for report groups in a workspace project. This endpoint is independent of report list pagination, search, and sort order.
 
 Supported query params:
 - `groupId`
@@ -506,7 +504,7 @@ Response example:
 ```
 
 #### `GET /projects/:id/reports`
-Get a paginated list of reports for an owned project.
+Get a paginated list of reports for a workspace project.
 
 Supported query params:
 - `page`
@@ -578,7 +576,7 @@ Response example:
 ```
 
 #### `POST /projects/:id/reports`
-Create a report for a project. Requires authentication and ownership of the parent project.
+Create a report for a project. Requires authentication.
 
 Request body example:
 
@@ -599,7 +597,7 @@ Request body example:
 Add optional normalised `insights` to save a reviewed PageSpeed import alongside the manual scores. Report responses include `comparison: null` for the first report in a group, then score deltas and any comparable User Timing deltas for later reports.
 
 #### `POST /projects/:projectId/report-insight-imports`
-Fetch and normalise PageSpeed insights for review. Requires authentication and ownership of the parent project. This endpoint does not create a report.
+Fetch and normalise PageSpeed insights for review. Requires authentication. This endpoint does not create a report.
 
 Request body example:
 
@@ -614,10 +612,10 @@ Request body example:
 The response includes normalised scores, page weight, lab metrics, field data placeholder, up to five opportunities, failed/warning audit references, and User Timings. The frontend can pass that `insights` object into report create after user review. Report update requests reject `insights` so existing import snapshots are not replaced accidentally.
 
 #### `GET /reports/:id`
-Get an owned report by id.
+Get a workspace report by id.
 
 #### `PATCH /reports/:id`
-Update a report. Requires authentication and ownership.
+Update a report. Requires authentication.
 
 Request body example:
 
@@ -636,16 +634,16 @@ Request body example:
 ```
 
 #### `DELETE /reports/:id`
-Delete a report. Requires authentication and ownership.
+Delete a report. Requires authentication.
 
 Response:
 - `204 No Content`
 
 #### `POST /reports/:id/archive`
-Archive a report. Requires authentication and ownership.
+Archive a report. Requires authentication.
 
 #### `POST /reports/:id/restore`
-Restore an archived report. Requires authentication and ownership.
+Restore an archived report. Requires authentication.
 
 ## Validation
 
@@ -679,8 +677,8 @@ The app uses PostgreSQL for:
 - reports
 
 ### Main relationships
-- a user can own many projects
-- a user can own many clients
+- a user can create many projects
+- a user can create many clients
 - a project belongs to one user
 - a project can optionally belong to one client
 - a project can have many report groups
@@ -831,7 +829,7 @@ The Bruno collection covers:
 
 ## Example curl commands
 
-### Register
+### Register (opt-in local development only)
 
 ```bash
 curl -i -X POST http://localhost:3000/auth/register \
@@ -909,7 +907,7 @@ This project currently demonstrates:
 - TypeScript Express API structure
 - PostgreSQL persistence
 - authentication with cookie-based sessions
-- ownership and authorisation rules
+- shared workspace authorisation
 - relational data modelling
 - integration testing
 - runtime request validation with Zod
@@ -926,7 +924,7 @@ Building this project helped strengthen practical back end and full stack skills
 - Express route, controller, service, and middleware structure
 - PostgreSQL schema design and queries
 - authentication and session handling
-- ownership and authorisation rules
+- shared workspace authorisation
 - runtime validation with Zod
 - integration testing with Vitest and Supertest
 - database migrations and schema evolution

@@ -35,6 +35,7 @@ const databaseMigrationUrl =
 const env = {
     port: Number.isNaN(port) ? 3000 : port,
     nodeEnv,
+    allowLocalRegistration: process.env.NODE_ENV === 'development' && process.env.ALLOW_LOCAL_REGISTRATION === 'true',
     isProduction: nodeEnv === 'production',
     databaseUrl,
     databaseTestUrl: databaseTestUrl || '',
