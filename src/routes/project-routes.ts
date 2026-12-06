@@ -17,7 +17,7 @@ const projectRoutes = Router();
  * @openapi
  * /projects:
  *   get:
- *     summary: Get current user's projects
+ *     summary: Get shared workspace projects
  *     tags:
  *       - Projects
  *     security:
@@ -117,7 +117,7 @@ projectRoutes.get('/', asyncHandler(requireAuth), asyncHandler(getProjects));
  * @openapi
  * /projects/{id}:
  *   get:
- *     summary: Get owned project by id
+ *     summary: Get workspace project by id
  *     tags:
  *       - Projects
  *     security:

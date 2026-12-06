@@ -51,6 +51,8 @@ It was built as a practical learning and portfolio project to strengthen back en
 - Project and report read routes require authentication
 - Every authenticated account has full administrative access to all clients, projects and reports, including deletion. Creator IDs are attribution only.
 - Registration is closed by default. Use the existing single-user seed with a trusted private database. For local registration only, explicitly set both `NODE_ENV=development` and `ALLOW_LOCAL_REGISTRATION=true` on an isolated loopback service with no proxy. Test mode permits registration for fixtures. Never serve a test instance.
+- The API defaults to production settings. Use `pnpm dev` for the development UI on `http://localhost:5173`. Production uses the same-site UI proxy under `/api`, Secure HttpOnly cookies with SameSite=Lax and the exact production UI origin. Configure one trusted proxy hop in front of production and prevent direct access to the worker.
+- PageSpeed preview requests accept hyphenated project UUIDs in either case. A five-minute window allows 20 attempts per user and project, with a separate 60-attempt total per user across projects including failed attempts. Limits are per process. Each limiter keeps at most 10,000 active keys and rejects new keys at capacity.
 - Review existing accounts and sessions before use. A registration gate does not revoke earlier access. Never invite customers into this workspace.
 
 ## Tech stack
@@ -243,7 +245,7 @@ Response example:
 ### Auth routes
 
 #### `POST /auth/register`
-Register a new user.
+Registration returns 403 except in tests or explicitly enabled loopback development.
 
 Request body:
 
@@ -767,10 +769,10 @@ The session cookie is environment-aware.
 
 ### Production
 - `httpOnly: true`
-- `sameSite: 'none'`
+- `sameSite: 'lax'`
 - `secure: true`
 
-This keeps local development simple while allowing the deployed UI to send cookies to the deployed API over HTTPS.
+The production UI must use its same-site HTTPS proxy for browser requests. Direct cross-site API cookies are unsupported.
 
 ## Documentation
 

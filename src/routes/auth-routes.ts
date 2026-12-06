@@ -13,7 +13,7 @@ const authRoutes = Router();
  * @openapi
  * /auth/register:
  *   post:
- *     summary: Register a new user
+ *     summary: Register an administrator in tests or opt-in local development
  *     tags:
  *       - Auth
  *     requestBody:
