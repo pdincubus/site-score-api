@@ -178,7 +178,7 @@ npm run migrate:test
 
 ### 4. Optionally seed local dev data
 
-**The bulk seed erases existing workspace records and sessions. Only run it on a disposable local database.** Set a unique private `SEED_USER_PASSWORD` in the ignored local environment first (12 characters minimum, 72 UTF-8 bytes maximum). Both user seed commands validate the password and omit it from output. The bulk development account uses `phil@example.com`. Changing an environment variable does not rotate old passwords. Never use the bulk seed to rotate credentials.
+**The bulk seed erases existing workspace records and sessions. Only run it on a disposable local database.** Set a unique private `SEED_USER_PASSWORD` in the ignored local environment first (12 characters minimum, 72 UTF-8 bytes maximum). All user and bulk seed commands, including the test data script, validate the password and omit it from output. The bulk development account uses `phil@example.com`. Changing an environment variable does not rotate old passwords. Never use the bulk seed to rotate credentials.
 
 ```bash
 npm run seed:dev-data

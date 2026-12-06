@@ -50,9 +50,7 @@ async function runSeed(pool: Pool, label: string) {
         allowDestructiveSeed: env.allowDestructiveSeed
     });
 
-    const seedData = await buildSeedData(
-        label === 'test' && env.nodeEnv === 'test' ? 'test-fixture-only' : env.seedUserPassword
-    );
+    const seedData = await buildSeedData(env.seedUserPassword);
 
     await pool.query('BEGIN');
 
