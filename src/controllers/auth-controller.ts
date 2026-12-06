@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { env } from '../config/env.js';
 
 import { AppError } from '../errors/app-error.js';
 
@@ -18,6 +19,12 @@ import {
 } from '../config/cookies.js';
 
 async function register(req: Request, res: Response) {
+    // Every registered account administers the entire workspace.
+    if (env.nodeEnv !== 'test' && !(env.nodeEnv === 'development' && env.allowLocalRegistration &&
+        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? ''))) {
+        throw new AppError('Registration is closed', 403);
+    }
+
     try {
         const { name, email, password } = registerSchema.parse(req.body);
 

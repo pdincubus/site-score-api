@@ -13,7 +13,7 @@ const seedDatabaseUrl = process.env.SEED_DATABASE_URL?.trim() || '';
 const allowDestructiveSeed = process.env.ALLOW_DESTRUCTIVE_SEED === 'true';
 const pageSpeedApiKey = process.env.PAGESPEED_API_KEY?.trim() || '';
 const pageSpeedTimeoutMs = Number(process.env.PAGESPEED_TIMEOUT_MS);
-const nodeEnv = process.env.NODE_ENV || 'development';
+const nodeEnv = process.env.NODE_ENV || 'production';
 
 if (!databaseUrl) {
     throw new Error('DATABASE_URL is not set');
@@ -35,6 +35,7 @@ const databaseMigrationUrl =
 const env = {
     port: Number.isNaN(port) ? 3000 : port,
     nodeEnv,
+    allowLocalRegistration: process.env.NODE_ENV === 'development' && process.env.ALLOW_LOCAL_REGISTRATION === 'true',
     isProduction: nodeEnv === 'production',
     databaseUrl,
     databaseTestUrl: databaseTestUrl || '',

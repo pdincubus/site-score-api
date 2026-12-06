@@ -17,7 +17,7 @@ const clientRoutes = Router();
  * @openapi
  * /clients:
  *   get:
- *     summary: Get current user's clients
+ *     summary: Get shared workspace clients
  *     tags:
  *       - Clients
  *     security:
@@ -95,7 +95,7 @@ clientRoutes.post('/', asyncHandler(requireAuth), asyncHandler(createClient));
  * @openapi
  * /clients/{id}:
  *   get:
- *     summary: Get owned client by id
+ *     summary: Get workspace client by id
  *     tags:
  *       - Clients
  *     security:
@@ -116,7 +116,7 @@ clientRoutes.get('/:id', asyncHandler(requireAuth), asyncHandler(getClientById))
  * @openapi
  * /clients/{id}:
  *   patch:
- *     summary: Update an owned client
+ *     summary: Update a workspace client
  *     tags:
  *       - Clients
  *     security:
@@ -143,7 +143,7 @@ clientRoutes.patch('/:id', asyncHandler(requireAuth), asyncHandler(updateClient)
  * @openapi
  * /clients/{id}/archive:
  *   post:
- *     summary: Archive an owned client
+ *     summary: Archive a workspace client
  *     tags:
  *       - Clients
  *     security:
@@ -185,7 +185,7 @@ clientRoutes.post('/:id/restore', asyncHandler(requireAuth), asyncHandler(restor
  * @openapi
  * /clients/{id}:
  *   delete:
- *     summary: Delete an owned client
+ *     summary: Delete a workspace client
  *     tags:
  *       - Clients
  *     security:

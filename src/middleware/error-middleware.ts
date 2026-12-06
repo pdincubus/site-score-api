@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/app-error.js';
-import { env } from '../config/env.js';
 
 function notFoundMiddleware(_req: Request, res: Response) {
     res.status(404).json({
@@ -10,21 +9,24 @@ function notFoundMiddleware(_req: Request, res: Response) {
 
 function errorMiddleware(err: unknown, _req: Request, res: Response, _next: NextFunction) {
     if (err instanceof AppError) {
-        if (env.nodeEnv !== 'test') {
-            console.error(err);
-        }
-
-        res.status(err.statusCode).json({
-            error: err.message
-        });
+        res.status(err.statusCode).json({ error: err.message });
         return;
     }
 
-    console.error(err);
+    // Parser errors may retain the entire request body, including credentials.
+    if (err instanceof Error && 'type' in err) {
+        if (err.type === 'entity.parse.failed') {
+            res.status(400).json({ error: 'Invalid JSON' });
+            return;
+        }
+        if (err.type === 'entity.too.large') {
+            res.status(413).json({ error: 'Request body too large' });
+            return;
+        }
+    }
 
-    res.status(500).json({
-        error: 'Something went wrong'
-    });
+    console.error('Unexpected request failure', { status: 500 });
+    res.status(500).json({ error: 'Something went wrong' });
 }
 
 export { notFoundMiddleware, errorMiddleware };

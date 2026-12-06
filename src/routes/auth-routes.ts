@@ -13,7 +13,7 @@ const authRoutes = Router();
  * @openapi
  * /auth/register:
  *   post:
- *     summary: Register a new user
+ *     summary: Register an administrator in tests or opt-in local development
  *     tags:
  *       - Auth
  *     requestBody:
@@ -35,6 +35,8 @@ const authRoutes = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
+ *       403:
+ *         description: Registration is closed for this private workspace
  *       409:
  *         description: User already exists
  *         content:
