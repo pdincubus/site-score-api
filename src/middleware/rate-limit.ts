@@ -20,8 +20,12 @@ function networkKey(req: Request) {
     const address = req.ip || req.socket.remoteAddress || '';
     if (!isIP(address)) return 'unknown';
 
-    // Treat mapped IPv4 as IPv4. Group temporary IPv6 addresses by their /64.
-    const ip = ipaddr.process(address);
+    // Drop the local interface zone before grouping IPv6 addresses by /64.
+    const literal = address.split('%', 1)[0];
+    // ipaddr.js 2 treats ::192.0.2.1 as mapped IPv4. Spell out the first zero
+    // to keep it in the same IPv6 network as ::c000:201 and preserve ::ffff: mapping.
+    const compatible = literal.startsWith('::') && isIP(literal.slice(2)) === 4;
+    const ip = ipaddr.process(compatible ? '0' + literal : literal);
     return ip.kind() === 'ipv6' ? 'v6:' + ip.toByteArray().slice(0, 8).join('.') : ip.toString();
 }
 

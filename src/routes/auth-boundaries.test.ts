@@ -30,4 +30,10 @@ it('shares one IPv6 network budget and recognises mapped IPv4', async () => {
     await hit('::ffff:192.0.2.1').expect(200);
     await hit('192.0.2.1').expect(429);
     await hit('192.0.2.2').expect(200);
+    await hit('::192.0.2.1').expect(200);
+    await hit('::c000:201').expect(429);
+    await hit('64:ff9b::192.0.2.1').expect(200);
+    await hit('64:ff9b::c000:202').expect(429);
+    await hit('fe80::1%en-0').expect(200);
+    await hit('fe80::2').expect(429);
 });
