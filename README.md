@@ -786,6 +786,12 @@ Docs are available at:
 - local: `http://localhost:3000/docs`
 - production: `https://site-score-api.onrender.com/docs`
 
+### Saved monitoring reports
+
+In the Site Score dashboard, expand **Tools** below recent activity. Under **Open a saved monitoring report**, choose a `portfolio.json` export from the private monitor (version 1, up to 2 MB).
+
+The dashboard reads the report in the current tab without sending it to the API. Refreshing or leaving the dashboard closes the report. Keep client names and recommendations confidential.
+
 ## Testing
 
 The project uses:
